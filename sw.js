@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaopu-money-v1';
+const CACHE_NAME = 'xiaopu-money-v2';
 const ASSETS = [
   './',
   './index.html',
