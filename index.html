@@ -1329,6 +1329,127 @@
       }[s]));
     }
   </script>
+<!-- ☁️ 雲端同步小幫手 -->
+<div id="cloudSyncWidget" style="position:fixed; bottom:24px; left:20px; z-index:999;">
+  <button id="cloudSyncBtn" onclick="openCloudSyncModal()" style="background:#FFFBF5; border:2px solid #E8D8C8; color:#5A4A42; padding:10px 14px; border-radius:999px; font-size:14px; font-weight:bold; box-shadow:0 4px 12px rgba(90,74,66,0.12); display:flex; align-items:center; gap:6px; cursor:pointer;">
+    <span id="cloudStatusDot" style="width:9px; height:9px; border-radius:50%; background:#C4B5A5; display:inline-block;"></span>
+    <span id="cloudStatusText">雲端</span>
+  </button>
+</div>
+
+<div id="cloudSyncModal" style="display:none; position:fixed; inset:0; background:rgba(90,74,66,0.35); z-index:1000; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#FFFBF5; border-radius:24px; padding:22px; width:100%; max-width:340px; box-shadow:0 12px 32px rgba(90,74,66,0.18); font-family:inherit; color:#5A4A42;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <strong style="font-size:17px;">☁️ 雲端硬碟同步設定</strong>
+      <button onclick="closeCloudSyncModal()" style="background:none; border:none; font-size:20px; color:#8A796F; cursor:pointer;">×</button>
+    </div>
+    <p style="font-size:13px; color:#8A796F; margin-bottom:12px;">只要設定一次，手機和電腦就會自動記住喔！</p>
+    
+    <label style="font-size:13px; font-weight:bold; display:block; margin-bottom:4px;">GAS 同步網址</label>
+    <input id="gasUrlInput" type="url" placeholder="https://script.google.com/..." style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:12px; border:1.5px solid #E8D8C8; margin-bottom:12px; font-size:14px; background:#fff;">
+
+    <label style="font-size:13px; font-weight:bold; display:block; margin-bottom:4px;">專屬同步密碼 (SYNC_KEY)</label>
+    <input id="gasKeyInput" type="password" placeholder="輸入你設定的密碼" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:12px; border:1.5px solid #E8D8C8; margin-bottom:14px; font-size:14px; background:#fff;">
+
+    <div style="display:flex; gap:8px; margin-bottom:10px;">
+      <button onclick="saveAndPullCloud()" style="flex:1; background:#B8E0D2; color:#2D5A4C; border:none; padding:11px; border-radius:14px; font-weight:bold; font-size:14px; cursor:pointer;">從雲端下載</button>
+      <button onclick="saveAndPushCloud()" style="flex:1; background:#FDE8D7; color:#7A4E2D; border:none; padding:11px; border-radius:14px; font-weight:bold; font-size:14px; cursor:pointer;">上傳到雲端</button>
+    </div>
+    <div id="cloudMsg" style="font-size:12px; text-align:center; color:#8A796F; min-height:16px;"></div>
+  </div>
+</div>
+
+<script>
+  const CLOUD_CFG_KEY = 'xiaopu_cloud_cfg_v1';
+
+  function getCloudCfg() {
+    try { return JSON.parse(localStorage.getItem(CLOUD_CFG_KEY) || '{}'); } catch { return {}; }
+  }
+
+  function updateCloudBadge() {
+    const cfg = getCloudCfg();
+    const dot = document.getElementById('cloudStatusDot');
+    const txt = document.getElementById('cloudStatusText');
+    if (cfg.url && cfg.key) {
+      dot.style.background = '#52B788';
+      txt.textContent = '已連動';
+    } else {
+      dot.style.background = '#C4B5A5';
+      txt.textContent = '雲端';
+    }
+  }
+
+  function openCloudSyncModal() {
+    const cfg = getCloudCfg();
+    document.getElementById('gasUrlInput').value = cfg.url || '';
+    document.getElementById('gasKeyInput').value = cfg.key || '';
+    document.getElementById('cloudMsg').textContent = '';
+    document.getElementById('cloudSyncModal').style.display = 'flex';
+  }
+
+  function closeCloudSyncModal() {
+    document.getElementById('cloudSyncModal').style.display = 'none';
+  }
+
+  function saveCloudInputs() {
+    const url = document.getElementById('gasUrlInput').value.trim();
+    const key = document.getElementById('gasKeyInput').value.trim();
+    if (!url || !key) {
+      document.getElementById('cloudMsg').textContent = '請先填寫網址與密碼喔！';
+      return null;
+    }
+    const cfg = { url, key };
+    localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cfg));
+    updateCloudBadge();
+    return cfg;
+  }
+
+  function collectAllLocalData() {
+    const out = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k !== CLOUD_CFG_KEY) out[k] = localStorage.getItem(k);
+    }
+    return out;
+  }
+
+  async function saveAndPushCloud() {
+    const cfg = saveCloudInputs();
+    if (!cfg) return;
+    const msg = document.getElementById('cloudMsg');
+    msg.textContent = '上傳同步中...';
+    try {
+      const res = await fetch(cfg.url, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'save', key: cfg.key, data: collectAllLocalData() })
+      });
+      const json = await res.json();
+      msg.textContent = json.ok ? `上傳成功！(${json.updatedAt})` : '密碼錯誤或連線失敗';
+    } catch (e) {
+      msg.textContent = '上傳失敗，請確認網路與網址';
+    }
+  }
+
+  async function saveAndPullCloud() {
+    const cfg = saveCloudInputs();
+    if (!cfg) return;
+    const msg = document.getElementById('cloudMsg');
+    msg.textContent = '下載同步中...';
+    try {
+      const res = await fetch(`${cfg.url}?key=${encodeURIComponent(cfg.key)}`);
+      const json = await res.json();
+      if (!json.ok) { msg.textContent = '密碼錯誤或找不到資料'; return; }
+      if (!json.data) { msg.textContent = '雲端目前是空的，請先按「上傳到雲端」'; return; }
+      Object.entries(json.data).forEach(([k, v]) => localStorage.setItem(k, v));
+      msg.textContent = '下載成功！正在重新整理...';
+      setTimeout(() => location.reload(), 800);
+    } catch (e) {
+      msg.textContent = '下載失敗，請確認網路與網址';
+    }
+  }
+
+  window.addEventListener('load', updateCloudBadge);
+</script>
 </body>
   <script>
     if ('serviceWorker' in navigator) {
