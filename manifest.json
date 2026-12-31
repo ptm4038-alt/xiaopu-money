@@ -1,0 +1,16 @@
+{
+  "name": "小噗存錢日記",
+  "short_name": "小噗記帳",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FFFBF5",
+  "theme_color": "#FDE8D7",
+  "description": "可愛互動離線記帳與存錢目標 App",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/616/616430.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
