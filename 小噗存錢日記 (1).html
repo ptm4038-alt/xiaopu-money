@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>小噗存錢日記</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Zen Maru Gothic & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FAF6F0',
+            card: '#FFFFFF',
+            mint: '#D4F0E0',
+            'mint-dark': '#52A87E',
+            milktea: '#EFE4D6',
+            'milktea-dark': '#B89B7A',
+            blush: '#FADCE4',
+            'blush-dark': '#E07A90',
+            sky: '#DCEEFF',
+            'sky-dark': '#5B9AD9',
+            cocoa: '#5A4A42',
+            'cocoa-light': '#8A786E',
+            gold: '#FFD166',
+            'gold-dark': '#E0A11A',
+          },
+          fontFamily: {
+            sans: ['"Zen Maru Gothic"', '"Inter"', 'sans-serif'],
+          },
+          boxShadow: {
+            soft: '0 8px 24px -6px rgba(90, 74, 66, 0.08)',
+            btn: '0 4px 12px -2px rgba(90, 74, 66, 0.14)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html {
+      font-size: 16px;
+    }
+    body {
+      background-color: #FAF6F0;
+      color: #5A4A42;
+      -webkit-tap-highlight-color: transparent;
+      font-size: 1rem;
+    }
+    /* Q彈點擊動畫 */
+    @keyframes squish {
+      0% { transform: scale(1, 1); }
+      30% { transform: scale(1.12, 0.88); }
+      55% { transform: scale(0.94, 1.06); }
+      75% { transform: scale(1.03, 0.97); }
+      100% { transform: scale(1, 1); }
+    }
+    .animate-squish {
+      animation: squish 0.48s cubic-bezier(0.28, 0.84, 0.42, 1);
+    }
+    /* 飄浮動畫 */
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .animate-float {
+      animation: float 3.2s ease-in-out infinite;
+    }
+    /* 達標閃爍 */
+    @keyframes sparkle {
+      0%, 100% { opacity: 0.25; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1.2); }
+    }
+    .animate-sparkle {
+      animation: sparkle 1.4s ease-in-out infinite;
+      transform-origin: center;
+    }
+    /* 愛心/撒花飄升 */
+    @keyframes popUpFade {
+      0% { transform: translateY(0) scale(0.6); opacity: 0; }
+      25% { opacity: 1; transform: translateY(-18px) scale(1.15); }
+      100% { transform: translateY(-56px) scale(0.9); opacity: 0; }
+    }
+    .particle {
+      position: absolute;
+      pointer-events: none;
+      animation: popUpFade 1.1s ease-out forwards;
+      font-size: 1.5rem;
+      z-index: 20;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.22s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-28 sm:pb-12">
+
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-30 bg-cream/95 backdrop-blur-md border-b border-milktea/70">
+    <div class="max-w-2xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-full bg-blush flex items-center justify-center text-lg shadow-sm">🐾</span>
+        <h1 class="text-xl font-bold tracking-wide text-cocoa">小噗存錢日記</h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <!-- 匯率狀態與說明 -->
+        <button id="btnRateInfo" onclick="showInfoModal('rate')" class="px-3 py-1.5 rounded-full bg-white border border-milktea text-sm font-medium text-cocoa-light flex items-center gap-1.5 hover:bg-milktea/30 transition" title="匯率資訊">
+          <span id="rateDot" class="w-2.5 h-2.5 rounded-full bg-mint-dark"></span>
+          <span id="rateStatusText">匯率</span>
+          <span class="text-xs opacity-80">ⓘ</span>
+        </button>
+        <!-- 設定/備份按鈕 -->
+        <button onclick="openSettingsModal()" class="w-10 h-10 rounded-full bg-white border border-milktea flex items-center justify-center text-cocoa hover:bg-milktea/30 transition" title="備份與設定">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-2xl mx-auto px-3 pt-3 space-y-3">
+
+    <!-- 區塊一：資產總覽（置中橫向長條對話氣泡 + 左右兩欄垂直置中對齊 + 底部三色均分膠囊） -->
+    <section class="bg-card rounded-3xl p-4 shadow-soft border border-milktea/50 relative overflow-hidden">
+      <div class="absolute -top-10 -right-10 w-28 h-28 rounded-full bg-mint/30 pointer-events-none"></div>
+      <div class="absolute -bottom-8 -left-8 w-24 h-24 rounded-full bg-blush/25 pointer-events-none"></div>
+
+      <!-- 最上方：置中橫向長條對話氣泡（單行不換行） -->
+      <div class="relative z-10 flex justify-center mb-3.5">
+        <div id="mascotTopBubble" class="inline-flex items-center justify-center px-4 py-1.5 rounded-full bg-cream border border-milktea text-xs sm:text-sm font-medium text-cocoa shadow-sm whitespace-nowrap relative animate-fade-in">
+          <span id="mascotTopMessage">今天也要一起輕鬆存錢喔！</span>
+          <span class="absolute left-1/2 -bottom-1.5 -translate-x-1/2 w-2.5 h-2.5 bg-cream border-r border-b border-milktea rotate-45"></span>
+        </div>
+      </div>
+
+      <!-- 中間：左右兩欄垂直置中對齊 -->
+      <div class="relative z-10 grid grid-cols-12 gap-3 items-center">
+        <!-- 左欄：小噗小對話框 + SVG 小噗 + 總存款 -->
+        <div class="col-span-6 flex flex-col items-center justify-center text-center">
+          <div id="mascotBubble" class="mb-1.5 px-3 py-1 rounded-2xl bg-cream border border-milktea text-xs font-medium text-cocoa shadow-sm max-w-[140px] text-center relative animate-fade-in leading-snug">
+            <span id="mascotMessage">一起輕鬆存錢喔！</span>
+            <span class="absolute left-1/2 -bottom-1 -translate-x-1/2 w-2 h-2 bg-cream border-r border-b border-milktea rotate-45"></span>
+          </div>
+          <button id="mascotBtn" onclick="pokeMascot()" class="relative w-24 h-24 flex items-center justify-center focus:outline-none select-none animate-float" aria-label="點擊小噗互動">
+            <div id="particleLayer" class="absolute inset-0 pointer-events-none flex items-center justify-center"></div>
+            <svg id="mascotSvg" viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+              <path d="M26 46 L18 18 L48 32 Z" fill="#FFFDF9" stroke="#5A4A42" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M29 41 L24 25 L41 33 Z" fill="#FADCE4"/>
+              <path d="M94 46 L102 18 L72 32 Z" fill="#FFFDF9" stroke="#5A4A42" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M91 41 L96 25 L79 33 Z" fill="#FADCE4"/>
+              <ellipse cx="60" cy="68" rx="44" ry="38" fill="#FFFDF9" stroke="#5A4A42" stroke-width="3"/>
+              <path d="M52 33 Q60 40 68 33" fill="none" stroke="#E7D8C9" stroke-width="4" stroke-linecap="round"/>
+              <ellipse cx="32" cy="70" rx="8" ry="5" fill="#FADCE4" opacity="0.9"/>
+              <ellipse cx="88" cy="70" rx="8" ry="5" fill="#FADCE4" opacity="0.9"/>
+              <g id="mascotEyes"></g>
+              <path d="M57 65 L63 65 L60 69 Z" fill="#E68A9E"/>
+              <g id="mascotMouth"></g>
+              <path d="M28 89 Q60 105 92 89 Q88 99 60 103 Q32 99 28 89 Z" fill="#D4F0E0" stroke="#5A4A42" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M55 96 L48 111 L61 106 L72 111 L65 96 Z" fill="#D4F0E0" stroke="#5A4A42" stroke-width="2.5" stroke-linejoin="round"/>
+              <circle cx="60" cy="96" r="4" fill="#FADCE4" stroke="#5A4A42" stroke-width="2"/>
+            </svg>
+          </button>
+          <div class="mt-1 flex items-center justify-center gap-1 text-xs text-cocoa-light font-medium">
+            <span>總存款</span>
+            <button onclick="showInfoModal('local')" class="hover:text-cocoa transition" title="本地儲存說明">ⓘ</button>
+          </div>
+          <div id="totalBalance" class="text-2xl font-bold text-cocoa tracking-tight leading-tight">NT$ 0</div>
+        </div>
+
+        <!-- 右欄：上下堆疊兩張等寬等高卡片 -->
+        <div class="col-span-6 flex flex-col justify-center gap-3">
+          <div class="w-full min-h-[96px] bg-[#FFE7D4] rounded-2xl px-4 py-3.5 border border-[#F5CBA7] flex flex-col justify-center gap-1 text-left shadow-sm">
+            <div class="flex items-center gap-1.5 text-xs text-cocoa-light font-bold">
+              <span>👛</span><span>現金餘額</span>
+            </div>
+            <div id="cashBalance" class="text-lg font-bold text-cocoa leading-tight">NT$ 0</div>
+          </div>
+          <div class="w-full min-h-[96px] bg-sky/60 rounded-2xl px-4 py-3.5 border border-sky flex flex-col justify-center gap-1 text-left shadow-sm">
+            <div class="flex items-center gap-1.5 text-xs text-cocoa-light font-bold">
+              <span>📘</span><span>存簿餘額</span>
+            </div>
+            <div id="passbookBalance" class="text-lg font-bold text-cocoa leading-tight">NT$ 0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部三色均分膠囊：本月收入 / 支出 / 本期刷卡 -->
+      <div class="relative z-10 mt-3.5 pt-2.5 border-t border-milktea/50 grid grid-cols-3 gap-2 text-center text-xs">
+        <span class="py-1.5 px-2 rounded-full bg-mint/65 text-cocoa font-bold truncate">
+          收 <b id="monthIncome">$0</b>
+        </span>
+        <span class="py-1.5 px-2 rounded-full bg-blush/65 text-cocoa font-bold truncate">
+          支 <b id="monthExpense">$0</b>
+        </span>
+        <span class="py-1.5 px-2 rounded-full bg-[#FFE7D4] text-cocoa font-bold truncate">
+          卡 <b id="monthCredit">$0</b>
+        </span>
+      </div>
+    </section>
+
+    <!-- 區塊二：玻璃存錢罐 + 存錢目標（依手繪圖：左欄玻璃存錢罐，右欄目標卡片上下堆疊） -->
+    <section class="bg-card rounded-3xl p-3.5 shadow-soft border border-milktea/50">
+      <div class="grid grid-cols-12 gap-3 items-stretch">
+        <!-- 左欄：玻璃存錢罐 -->
+        <div class="col-span-5 flex flex-col items-center justify-center bg-cream/60 rounded-2xl p-2 border border-milktea/50 relative">
+          <button onclick="showInfoModal('jar')" class="absolute top-1.5 right-2 text-cocoa-light hover:text-cocoa text-xs" title="計算公式說明">ⓘ</button>
+          <span id="jarBadge" class="absolute top-1.5 left-2 px-2 py-0.5 rounded-full text-[11px] font-bold bg-white text-cocoa shadow-sm">0%</span>
+          <div class="w-24 h-28 flex items-center justify-center mt-2">
+            <svg id="jarSvg" viewBox="0 0 140 160" class="w-full h-full drop-shadow-sm">
+              <defs>
+                <clipPath id="jarClip">
+                  <rect x="26" y="38" width="88" height="106" rx="22" ry="22"/>
+                </clipPath>
+                <linearGradient id="glassGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#E6F4FF" stop-opacity="0.7"/>
+                  <stop offset="30%" stop-color="#FFFFFF" stop-opacity="0.35"/>
+                  <stop offset="100%" stop-color="#DCEEFF" stop-opacity="0.55"/>
+                </linearGradient>
+                <linearGradient id="coinGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#FFE699"/>
+                  <stop offset="100%" stop-color="#F2B705"/>
+                </linearGradient>
+              </defs>
+              <rect x="38" y="16" width="64" height="16" rx="6" fill="#EFE4D6" stroke="#5A4A42" stroke-width="3"/>
+              <line x1="50" y1="16" x2="50" y2="32" stroke="#D5C4AE" stroke-width="2"/>
+              <line x1="70" y1="16" x2="70" y2="32" stroke="#D5C4AE" stroke-width="2"/>
+              <line x1="90" y1="16" x2="90" y2="32" stroke="#D5C4AE" stroke-width="2"/>
+              <rect x="57" y="13" width="26" height="5" rx="2.5" fill="#5A4A42"/>
+              <rect x="24" y="36" width="92" height="110" rx="24" ry="24" fill="url(#glassGrad)" stroke="#5A4A42" stroke-width="3"/>
+              <g id="jarCoins" clip-path="url(#jarClip)"></g>
+              <path d="M36 52 Q36 90 36 124" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
+              <circle cx="44" cy="46" r="2.5" fill="#FFFFFF" opacity="0.8"/>
+              <g id="jarSparkles" class="hidden">
+                <text x="16" y="42" font-size="16" class="animate-sparkle">✨</text>
+                <text x="108" y="34" font-size="15" class="animate-sparkle" style="animation-delay:0.4s">✨</text>
+                <text x="114" y="110" font-size="14" class="animate-sparkle" style="animation-delay:0.8s">⭐</text>
+              </g>
+            </svg>
+          </div>
+          <div id="jarHeadline" class="text-[11px] font-bold text-cocoa text-center leading-tight mt-0.5 line-clamp-2">裝滿存錢罐吧！</div>
+          <div class="w-full h-2 rounded-full bg-white overflow-hidden border border-milktea/60 mt-1.5">
+            <div id="jarProgressBar" class="h-full rounded-full transition-all duration-700 bg-gold" style="width: 0%"></div>
+          </div>
+          <div class="hidden"><span id="jarHalfDeposit"></span><span id="jarTargetTotal"></span></div>
+        </div>
+
+        <!-- 右欄：目標卡片上下堆疊 -->
+        <div class="col-span-7 flex flex-col gap-2 min-w-0">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-cocoa flex items-center gap-1"><span>🎯</span> 存錢目標</h2>
+            <button onclick="openGoalModal()" class="px-2.5 py-1 rounded-full bg-blush-dark text-white text-xs font-bold shadow-sm active:scale-95 transition">
+              ＋ 新增
+            </button>
+          </div>
+          <div id="goalsList" class="flex flex-col gap-2 max-h-[185px] overflow-y-auto no-scrollbar pr-0.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 區塊三：記帳（緊湊卡片式） -->
+    <section class="bg-card rounded-3xl p-3.5 shadow-soft border border-milktea/50 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-cocoa flex items-center gap-1.5"><span>📝</span> 記帳</h2>
+        <button onclick="openTxModal()" class="inline-flex shrink-0 items-center gap-1 px-3.5 py-1.5 rounded-full bg-mint-dark text-white text-sm font-bold shadow-btn hover:opacity-95 active:scale-95 transition">
+          <span>＋</span> 記一筆
+        </button>
+      </div>
+
+      <!-- 篩選列 -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <button data-filter="all" onclick="setFilter('all')" class="filter-chip shrink-0 px-3 py-1 rounded-full text-xs font-bold bg-cocoa text-white transition">全部</button>
+        <button data-filter="cash" onclick="setFilter('cash')" class="filter-chip shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-cream border border-milktea text-cocoa transition">👛 現金</button>
+        <button data-filter="passbook" onclick="setFilter('passbook')" class="filter-chip shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-cream border border-milktea text-cocoa transition">📘 存簿</button>
+        <button data-filter="credit" onclick="setFilter('credit')" class="filter-chip shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-cream border border-milktea text-cocoa transition">💳 信用卡</button>
+        <button data-filter="expense" onclick="setFilter('expense')" class="filter-chip shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-cream border border-milktea text-cocoa transition">支出</button>
+        <button data-filter="income" onclick="setFilter('income')" class="filter-chip shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-cream border border-milktea text-cocoa transition">收入</button>
+      </div>
+
+      <!-- 記帳明細列表 -->
+      <div id="txList" class="space-y-2"></div>
+    </section>
+
+  </main>
+
+  <!-- 手機版懸浮記帳按鈕（加大觸控區） -->
+  <button onclick="openTxModal()" class="sm:hidden fixed bottom-5 right-5 z-30 h-14 px-5 rounded-full bg-mint-dark text-white text-lg font-bold shadow-lg flex items-center justify-center gap-1.5 active:scale-95 transition" aria-label="新增記帳">
+    <span class="text-xl leading-none">＋</span> 記一筆
+  </button>
+
+  <!-- 彈窗：新增記帳 -->
+  <div id="txModal" class="hidden fixed inset-0 z-50 bg-cocoa/40 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-xl max-h-[92vh] overflow-y-auto animate-fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-cocoa">記一筆</h3>
+        <button onclick="closeModal('txModal')" class="w-10 h-10 rounded-full bg-cream text-cocoa-light text-lg flex items-center justify-center">✕</button>
+      </div>
+
+      <form id="txForm" onsubmit="submitTx(event)" class="space-y-4">
+        <!-- 支出 / 收入 切換 -->
+        <div class="grid grid-cols-2 gap-2 bg-cream p-1.5 rounded-2xl">
+          <button type="button" id="typeExpense" onclick="setTxType('expense')" class="py-2.5 rounded-xl text-base font-bold bg-blush text-cocoa shadow-sm transition">支出</button>
+          <button type="button" id="typeIncome" onclick="setTxType('income')" class="py-2.5 rounded-xl text-base font-bold text-cocoa-light transition">收入</button>
+        </div>
+
+        <!-- 帳戶選擇：支出(現金/信用卡) vs 收入(現金/存簿) -->
+        <div>
+          <label class="block text-sm font-medium text-cocoa-light mb-2">帳戶</label>
+          <div id="accountBtnGroup" class="grid grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <!-- 金額與幣別 -->
+        <div>
+          <label class="block text-sm font-medium text-cocoa-light mb-2">金額與幣別</label>
+          <div class="flex gap-2">
+            <select id="txCurrency" onchange="updateCurrencyPreview()" class="w-32 rounded-xl border border-milktea bg-cream px-3 py-3 text-base font-bold text-cocoa focus:outline-none focus:border-mint-dark">
+            </select>
+            <input id="txAmount" type="number" step="any" min="0.01" required placeholder="輸入金額" oninput="updateCurrencyPreview()" class="flex-1 rounded-xl border border-milktea bg-cream px-3.5 py-3 text-lg font-bold text-cocoa focus:outline-none focus:border-mint-dark" />
+          </div>
+          <!-- 即時換算台幣預估與手動微調匯率 -->
+          <div id="fxPreviewBox" class="hidden mt-2.5 px-3.5 py-2.5 rounded-xl bg-sky/35 border border-sky flex items-center justify-between text-sm">
+            <div>
+              <span class="text-cocoa-light">換算台幣：</span>
+              <span id="fxEstimatedTwd" class="font-bold text-cocoa">≈ NT$ 0</span>
+              <span id="fxRateUsedLabel" class="text-cocoa-light ml-1 text-xs"></span>
+            </div>
+            <button type="button" onclick="toggleCustomRate()" class="px-2.5 py-1 rounded-lg bg-white border border-sky text-sky-dark font-bold text-xs">微調匯率</button>
+          </div>
+          <div id="customRateRow" class="hidden mt-2 flex items-center gap-2 text-sm">
+            <span class="text-cocoa-light shrink-0">1 <span id="customRateCode"></span> =</span>
+            <input id="customRateInput" type="number" step="any" min="0.0001" oninput="updateCurrencyPreview()" class="w-28 rounded-lg border border-milktea bg-white px-2.5 py-2 font-bold text-cocoa focus:outline-none" />
+            <span class="text-cocoa-light">TWD</span>
+            <button type="button" onclick="resetCustomRate()" class="ml-auto text-cocoa-light underline">重設</button>
+          </div>
+        </div>
+
+        <!-- 分類選擇 -->
+        <div>
+          <label class="block text-sm font-medium text-cocoa-light mb-2">分類</label>
+          <div id="categoryGrid" class="grid grid-cols-4 gap-2"></div>
+        </div>
+
+        <!-- 日期與備註 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-cocoa-light mb-1.5">日期</label>
+            <input id="txDate" type="date" required class="w-full rounded-xl border border-milktea bg-cream px-3.5 py-3 text-base text-cocoa focus:outline-none focus:border-mint-dark" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-cocoa-light mb-1.5">備註</label>
+            <input id="txNote" type="text" placeholder="例如：午餐、拿鐵" class="w-full rounded-xl border border-milktea bg-cream px-3.5 py-3 text-base text-cocoa focus:outline-none focus:border-mint-dark" />
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3.5 rounded-2xl bg-mint-dark text-white font-bold text-base shadow-btn hover:opacity-95 active:scale-[0.99] transition">
+          儲存這筆紀錄
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 彈窗：新增／編輯存錢目標 -->
+  <div id="goalModal" class="hidden fixed inset-0 z-50 bg-cocoa/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-card w-full max-w-sm rounded-3xl p-5 shadow-xl animate-fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="goalModalTitle" class="text-lg font-bold text-cocoa">新增存錢目標</h3>
+        <button onclick="closeModal('goalModal')" class="w-10 h-10 rounded-full bg-cream text-cocoa-light text-lg flex items-center justify-center">✕</button>
+      </div>
+      <form onsubmit="submitGoal(event)" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-cocoa-light mb-2">圖示</label>
+          <div id="goalIconGrid" class="flex flex-wrap gap-2"></div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-cocoa-light mb-1.5">目標名稱</label>
+          <input id="goalName" type="text" required placeholder="例如：東京旅遊、緊急預備金" class="w-full rounded-xl border border-milktea bg-cream px-3.5 py-3 text-base text-cocoa focus:outline-none focus:border-blush-dark" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-cocoa-light mb-1.5">目標金額 (TWD)</label>
+          <input id="goalTarget" type="number" min="1" required placeholder="例如：30000" class="w-full rounded-xl border border-milktea bg-cream px-3.5 py-3 text-base font-bold text-cocoa focus:outline-none focus:border-blush-dark" />
+        </div>
+        <button id="goalSubmitBtn" type="submit" class="w-full py-3.5 rounded-2xl bg-blush-dark text-white font-bold text-base shadow-btn hover:opacity-95 transition">建立目標</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 彈窗：存入一筆至存錢目標 -->
+  <div id="depositModal" class="hidden fixed inset-0 z-50 bg-cocoa/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-card w-full max-w-sm rounded-3xl p-5 shadow-xl animate-fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-cocoa">存入「<span id="depositGoalName"></span>」</h3>
+        <button onclick="closeModal('depositModal')" class="w-10 h-10 rounded-full bg-cream text-cocoa-light text-lg flex items-center justify-center">✕</button>
+      </div>
+      <form onsubmit="submitDeposit(event)" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-cocoa-light mb-1.5">存入金額 (TWD)</label>
+          <input id="depositAmount" type="number" min="1" required placeholder="輸入金額" class="w-full rounded-xl border border-milktea bg-cream px-3.5 py-3 text-lg font-bold text-cocoa focus:outline-none focus:border-mint-dark" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-cocoa-light mb-1.5">資金來源</label>
+          <select id="depositSource" class="w-full rounded-xl border border-milktea bg-cream px-3.5 py-3 text-base text-cocoa focus:outline-none">
+            <option value="none">僅記錄進度（不扣除帳戶）</option>
+            <option value="cash">從 👛 現金 撥款</option>
+            <option value="passbook">從 📘 存簿 撥款</option>
+          </select>
+        </div>
+        <button type="submit" class="w-full py-3.5 rounded-2xl bg-mint-dark text-white font-bold text-base shadow-btn hover:opacity-95 transition">確定存入 💖</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 彈窗：設定與資料備份 -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-cocoa/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-card w-full max-w-sm rounded-3xl p-5 shadow-xl animate-fade-in space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-cocoa">資料備份與設定</h3>
+        <button onclick="closeModal('settingsModal')" class="w-10 h-10 rounded-full bg-cream text-cocoa-light text-lg flex items-center justify-center">✕</button>
+      </div>
+      <div class="space-y-2.5">
+        <button onclick="exportJSON()" class="w-full py-3 px-4 rounded-2xl bg-sky/40 hover:bg-sky/60 text-cocoa text-base font-bold flex items-center justify-between transition">
+          <span>匯出備份 (JSON)</span><span>⬇️</span>
+        </button>
+        <label class="w-full py-3 px-4 rounded-2xl bg-mint/50 hover:bg-mint/70 text-cocoa text-base font-bold flex items-center justify-between cursor-pointer transition">
+          <span>匯入還原 (JSON)</span><span>⬆️</span>
+          <input type="file" accept=".json" class="hidden" onchange="importJSON(event)" />
+        </label>
+        <button onclick="exportCSV()" class="w-full py-3 px-4 rounded-2xl bg-milktea/60 hover:bg-milktea text-cocoa text-base font-bold flex items-center justify-between transition">
+          <span>匯出明細 (CSV)</span><span>📊</span>
+        </button>
+        <button onclick="refreshRates(true)" class="w-full py-3 px-4 rounded-2xl bg-cream border border-milktea hover:bg-milktea/30 text-cocoa text-base font-bold flex items-center justify-between transition">
+          <span>立即更新匯率</span><span>🔄</span>
+        </button>
+      </div>
+      <div class="pt-3 border-t border-milktea/60 flex justify-between items-center text-sm text-cocoa-light">
+        <span>儲存在此裝置瀏覽器</span>
+        <button onclick="confirmClearData()" class="text-blush-dark font-bold hover:underline">清除全部資料</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈窗：精巧 ⓘ 說明氣泡 -->
+  <div id="infoModal" class="hidden fixed inset-0 z-50 bg-cocoa/30 flex items-center justify-center p-4" onclick="closeModal('infoModal')">
+    <div class="bg-card w-full max-w-xs rounded-2xl p-5 shadow-xl animate-fade-in" onclick="event.stopPropagation()">
+      <h4 id="infoTitle" class="text-base font-bold text-cocoa mb-2"></h4>
+      <p id="infoBody" class="text-sm leading-relaxed text-cocoa-light whitespace-pre-line"></p>
+      <button onclick="closeModal('infoModal')" class="mt-4 w-full py-2.5 rounded-xl bg-cream text-sm font-bold text-cocoa">知道了</button>
+    </div>
+  </div>
+
+  <!-- 確認對話框 -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-cocoa/40 flex items-center justify-center p-4">
+    <div class="bg-card w-full max-w-xs rounded-2xl p-5 shadow-xl animate-fade-in">
+      <p id="confirmText" class="text-base font-bold text-cocoa text-center mb-4"></p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="closeModal('confirmModal')" class="py-2.5 rounded-xl bg-cream text-sm font-bold text-cocoa-light">取消</button>
+        <button id="confirmOkBtn" class="py-2.5 rounded-xl bg-blush-dark text-sm font-bold text-white">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 輕提示 Toast -->
+  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-cocoa text-white text-sm font-bold shadow-lg"></div>
+
+  <script>
+    // ========= 資料結構與預設值 =========
+    const STORAGE_KEY = 'xiaopu_ledger_v2';
+    const FX_STORAGE_KEY = 'xiaopu_fx_cache_v1';
+
+    const CURRENCIES = [
+      { code: 'TWD', name: '台幣', symbol: 'NT$', defaultRate: 1 },
+      { code: 'JPY', name: '日圓', symbol: '¥', defaultRate: 0.21 },
+      { code: 'USD', name: '美元', symbol: '$', defaultRate: 32.0 },
+      { code: 'EUR', name: '歐元', symbol: '€', defaultRate: 34.5 },
+      { code: 'KRW', name: '韓元', symbol: '₩', defaultRate: 0.023 },
+      { code: 'THB', name: '泰銖', symbol: '฿', defaultRate: 0.92 },
+      { code: 'MYR', name: '馬幣', symbol: 'RM', defaultRate: 7.2 },
+      { code: 'GBP', name: '英鎊', symbol: '£', defaultRate: 40.5 },
+      { code: 'TRY', name: '里拉', symbol: '₺', defaultRate: 0.92 },
+      { code: 'PHP', name: '披索', symbol: '₱', defaultRate: 0.56 },
+    ];
+
+    const ACCOUNT_META = {
+      cash: { label: '現金', icon: '👛', bg: 'bg-milktea/55' },
+      passbook: { label: '存簿', icon: '📘', bg: 'bg-sky/55' },
+      credit: { label: '信用卡', icon: '💳', bg: 'bg-blush/55' },
+    };
+
+    const CATEGORIES = {
+      expense: [
+        { id: 'food', name: '飲食', icon: '🍱' },
+        { id: 'transport', name: '交通', icon: '🚌' },
+        { id: 'shopping', name: '購物', icon: '🛍️' },
+        { id: 'fun', name: '娛樂', icon: '🎮' },
+        { id: 'daily', name: '日用', icon: '🧴' },
+        { id: 'health', name: '醫療', icon: '💊' },
+        { id: 'saving', name: '存錢', icon: '🐷' },
+        { id: 'other', name: '其他', icon: '✨' },
+      ],
+      income: [
+        { id: 'salary', name: '薪資', icon: '💼' },
+        { id: 'bonus', name: '獎金', icon: '🎁' },
+        { id: 'invest', name: '理財', icon: '📈' },
+        { id: 'other', name: '其他', icon: '🍀' },
+      ]
+    };
+
+    const GOAL_ICONS = ['✈️', '🏠', '💻', '🎁', '🐷', '🎓', '💍', '☕'];
+
+    let state = {
+      transactions: [],
+      goals: [],
+      filter: 'all',
+    };
+
+    let fxCache = {
+      ratesToTwd: {},
+      updatedAt: null,
+      source: 'default'
+    };
+
+    let txType = 'expense';
+    let txAccount = 'cash';
+    let txCategory = 'food';
+    let selectedGoalIcon = '✈️';
+    let editingGoalId = null;
+    let activeDepositGoalId = null;
+
+    // ========= 初始化 =========
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      loadFxCache();
+      initCurrencySelect();
+      renderGoalIcons();
+      renderAccountButtons();
+      renderCategories();
+      renderAll();
+      refreshRates(false);
+    });
+
+    function loadData() {
+      try {
+        // 向下相容舊版 v1 key
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('xiaopu_ledger_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.transactions = Array.isArray(parsed.transactions) ? parsed.transactions.map(t => {
+            // 若舊資料使用 'card'，轉為 'passbook'(收入) 或 'credit'(支出)
+            if (t.account === 'card') {
+              return { ...t, account: t.type === 'income' ? 'passbook' : 'credit' };
+            }
+            return t;
+          }) : [];
+          state.goals = Array.isArray(parsed.goals) ? parsed.goals : [];
+        } else {
+          state.goals = [
+            { id: uid(), name: '小旅行基金', target: 15000, saved: 3000, icon: '✈️' },
+            { id: uid(), name: '緊急預備金', target: 35000, saved: 10000, icon: '🐷' },
+          ];
+          saveData();
+        }
+      } catch (e) {
+        console.error('讀取本地資料失敗', e);
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          transactions: state.transactions,
+          goals: state.goals
+        }));
+      } catch (e) {
+        showToast('儲存失敗，空間可能已滿');
+      }
+    }
+
+    function loadFxCache() {
+      const defaults = {};
+      CURRENCIES.forEach(c => defaults[c.code] = c.defaultRate);
+      fxCache.ratesToTwd = { ...defaults };
+      try {
+        const raw = localStorage.getItem(FX_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.ratesToTwd) {
+            fxCache.ratesToTwd = { ...defaults, ...parsed.ratesToTwd };
+            fxCache.updatedAt = parsed.updatedAt || null;
+            fxCache.source = 'cache';
+          }
+        }
+      } catch (e) { /* 忽略 */ }
+      updateRateBadge();
+    }
+
+    async function refreshRates(manual) {
+      if (!navigator.onLine) {
+        updateRateBadge();
+        if (manual) showToast('目前離線中，沿用快取匯率');
+        return;
+      }
+      try {
+        const res = await fetch('https://open.er-api.com/v6/latest/TWD');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (data && data.rates) {
+          const next = { TWD: 1 };
+          CURRENCIES.forEach(c => {
+            if (c.code !== 'TWD' && data.rates[c.code]) {
+              next[c.code] = Number((1 / data.rates[c.code]).toFixed(6));
+            }
+          });
+          fxCache = { ratesToTwd: next, updatedAt: new Date().toISOString(), source: 'api' };
+          localStorage.setItem(FX_STORAGE_KEY, JSON.stringify(fxCache));
+          updateRateBadge();
+          if (manual) showToast('匯率已更新 ✨');
+        }
+      } catch (e) {
+        updateRateBadge();
+        if (manual) showToast('更新失敗，暫用快取匯率');
+      }
+    }
+
+    function updateRateBadge() {
+      const dot = document.getElementById('rateDot');
+      const txt = document.getElementById('rateStatusText');
+      if (fxCache.source === 'api') {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-mint-dark';
+        txt.textContent = '即時匯率';
+      } else if (fxCache.source === 'cache') {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-sky-dark';
+        txt.textContent = '快取匯率';
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-milktea-dark';
+        txt.textContent = '預設匯率';
+      }
+    }
+
+    // ========= 核心計算與渲染 =========
+    function renderAll() {
+      const summary = calcSummary();
+      document.getElementById('totalBalance').textContent = formatTwd(summary.totalDeposit);
+      document.getElementById('cashBalance').textContent = formatTwd(summary.cash);
+      document.getElementById('passbookBalance').textContent = formatTwd(summary.passbook);
+      document.getElementById('monthIncome').textContent = '$' + summary.monthIncome.toLocaleString('zh-TW');
+      document.getElementById('monthExpense').textContent = '$' + summary.monthExpense.toLocaleString('zh-TW');
+      document.getElementById('monthCredit').textContent = '$' + summary.monthCredit.toLocaleString('zh-TW');
+
+      renderGlassJar(summary.totalDeposit);
+      updateMascotMood(summary);
+      renderGoals();
+      renderTxList();
+    }
+
+    function calcSummary() {
+      let cash = 0, passbook = 0, monthIncome = 0, monthExpense = 0, monthCredit = 0;
+      const nowYm = new Date().toISOString().slice(0, 7);
+
+      state.transactions.forEach(tx => {
+        const amt = Math.round(tx.twdAmount || 0);
+        const isInc = tx.type === 'income';
+        if (tx.account === 'cash') {
+          cash += isInc ? amt : -amt;
+        } else if (tx.account === 'passbook') {
+          passbook += isInc ? amt : -amt;
+        }
+
+        if ((tx.date || '').startsWith(nowYm)) {
+          if (isInc) monthIncome += amt;
+          else monthExpense += amt;
+          if (!isInc && tx.account === 'credit') monthCredit += amt;
+        }
+      });
+
+      return { totalDeposit: cash + passbook, cash, passbook, monthIncome, monthExpense, monthCredit };
+    }
+
+    // ========= 互動玻璃存錢罐渲染 =========
+    function renderGlassJar(totalDeposit) {
+      const targetTotal = state.goals.reduce((sum, g) => sum + (Number(g.target) || 0), 0);
+      const halfDeposit = Math.max(0, Math.round(totalDeposit * 0.5));
+      const coinsGroup = document.getElementById('jarCoins');
+      const sparkles = document.getElementById('jarSparkles');
+      const badge = document.getElementById('jarBadge');
+      const headline = document.getElementById('jarHeadline');
+      const bar = document.getElementById('jarProgressBar');
+
+      document.getElementById('jarHalfDeposit').textContent = formatTwd(halfDeposit);
+      document.getElementById('jarTargetTotal').textContent = targetTotal > 0 ? formatTwd(targetTotal) : '尚未設定目標';
+
+      let ratio = 0;
+      if (targetTotal > 0) {
+        ratio = halfDeposit >= targetTotal ? 1 : Math.max(0, halfDeposit / targetTotal);
+      }
+      const pct = Math.min(100, Math.round(ratio * 100));
+
+      badge.textContent = pct + '%';
+      bar.style.width = pct + '%';
+
+      if (targetTotal === 0) {
+        headline.textContent = '先新增目標吧！';
+        badge.className = 'absolute top-1.5 left-2 px-2 py-0.5 rounded-full text-[11px] font-bold bg-white text-cocoa-light shadow-sm';
+        bar.className = 'h-full rounded-full transition-all duration-700 bg-milktea-dark';
+        sparkles.classList.add('hidden');
+      } else if (halfDeposit >= targetTotal) {
+        headline.textContent = '🎉 滿滿的！';
+        badge.className = 'absolute top-1.5 left-2 px-2 py-0.5 rounded-full text-[11px] font-bold bg-gold text-cocoa shadow-sm';
+        bar.className = 'h-full rounded-full transition-all duration-700 bg-mint-dark';
+        sparkles.classList.remove('hidden');
+      } else {
+        headline.textContent = `還差 ${formatTwd(targetTotal - halfDeposit)}`;
+        badge.className = 'absolute top-1.5 left-2 px-2 py-0.5 rounded-full text-[11px] font-bold bg-gold/40 text-cocoa shadow-sm';
+        bar.className = 'h-full rounded-full transition-all duration-700 bg-gold';
+        sparkles.classList.add('hidden');
+      }
+
+      // 繪製堆疊金幣（最多 40 枚填滿玻璃罐）
+      const maxCoins = 40;
+      const coinCount = ratio === 0 ? 0 : Math.max(1, Math.round(ratio * maxCoins));
+      const coinPositions = [];
+      const rows = 8;
+      const cols = 5;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cx = 36 + c * 17 + (r % 2 === 1 ? 4 : -2);
+          const cy = 136 - r * 12;
+          coinPositions.push({ cx, cy });
+        }
+      }
+
+      coinsGroup.innerHTML = coinPositions.slice(0, coinCount).map(pos => `
+        <g>
+          <ellipse cx="${pos.cx}" cy="${pos.cy}" rx="10" ry="6" fill="url(#coinGrad)" stroke="#C68B17" stroke-width="1.5"/>
+          <ellipse cx="${pos.cx}" cy="${pos.cy - 1}" rx="6" ry="3" fill="none" stroke="#FFF4C2" stroke-width="1"/>
+        </g>
+      `).join('');
+    }
+
+    // ========= 首頁存錢目標渲染（緊湊堆疊版） =========
+    function renderGoals() {
+      const container = document.getElementById('goalsList');
+      if (state.goals.length === 0) {
+        container.innerHTML = `
+          <div class="bg-cream rounded-2xl p-4 text-center border border-dashed border-milktea text-cocoa-light text-xs">
+            還沒有目標，點右上角新增吧！
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = state.goals.map(g => {
+        const pct = Math.min(100, Math.round(((g.saved || 0) / g.target) * 100));
+        const done = pct >= 100;
+        return `
+          <div class="bg-cream/65 rounded-2xl p-2.5 border ${done ? 'border-mint-dark bg-mint/20' : 'border-milktea/70'} space-y-1.5">
+            <div class="flex items-center justify-between gap-1.5">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-base shrink-0">${g.icon || '🎯'}</span>
+                <span class="font-bold text-sm text-cocoa truncate">${escapeHtml(g.name)}</span>
+              </div>
+              <div class="flex items-center gap-0.5 shrink-0">
+                <button onclick="openDepositModal('${g.id}')" class="px-2 py-0.5 rounded-full bg-white border border-milktea text-[11px] font-bold text-cocoa hover:bg-milktea/40" title="撥款存入">＋存</button>
+                <button onclick="openEditGoalModal('${g.id}')" class="w-6 h-6 rounded-full hover:bg-white text-cocoa-light text-xs flex items-center justify-center" title="編輯">✎</button>
+                <button onclick="deleteGoal('${g.id}')" class="w-6 h-6 rounded-full hover:bg-blush/60 text-cocoa-light hover:text-blush-dark text-xs flex items-center justify-center" title="刪除">✕</button>
+              </div>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-white overflow-hidden border border-milktea/50">
+              <div class="h-full rounded-full transition-all duration-500 ${done ? 'bg-mint-dark' : 'bg-blush-dark'}" style="width: ${pct}%"></div>
+            </div>
+            <div class="flex justify-between items-center text-[11px] text-cocoa-light">
+              <span>${formatTwd(g.saved)} / ${formatTwd(g.target)}</span>
+              <span class="font-bold ${done ? 'text-mint-dark' : 'text-cocoa'}">${done ? '🎉 達成' : pct + '%'}</span>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // ========= 記帳明細渲染 =========
+    function renderTxList() {
+      const container = document.getElementById('txList');
+      const filtered = state.transactions.filter(tx => {
+        if (state.filter === 'all') return true;
+        if (['cash', 'passbook', 'credit'].includes(state.filter)) return tx.account === state.filter;
+        return tx.type === state.filter;
+      }).sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-card rounded-3xl p-8 text-center border border-dashed border-milktea text-cocoa-light">
+            <div class="text-4xl mb-2">🍃</div>
+            <div class="text-base font-medium">目前沒有符合的紀錄，點擊「記一筆」開始吧！</div>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(tx => {
+        const cat = findCategory(tx.type, tx.category);
+        const isInc = tx.type === 'income';
+        const cur = CURRENCIES.find(c => c.code === tx.currency) || CURRENCIES[0];
+        const showOrig = tx.currency && tx.currency !== 'TWD';
+        const acc = ACCOUNT_META[tx.account] || ACCOUNT_META.cash;
+
+        return `
+          <div class="bg-card rounded-2xl p-4 shadow-soft border border-milktea/40 flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl ${isInc ? 'bg-mint/60' : 'bg-blush/50'} flex items-center justify-center text-2xl shrink-0">
+              ${cat.icon}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-bold text-base text-cocoa truncate">${escapeHtml(tx.note || cat.name)}</span>
+                <span class="shrink-0 text-xs px-2 py-0.5 rounded-full ${acc.bg} text-cocoa font-medium">${acc.icon} ${acc.label}</span>
+              </div>
+              <div class="text-sm text-cocoa-light mt-0.5 flex items-center gap-2">
+                <span>${tx.date}</span>
+                <span>· ${cat.name}</span>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="font-bold text-base ${isInc ? 'text-mint-dark' : 'text-cocoa'}">
+                ${isInc ? '+' : '-'}${formatTwd(tx.twdAmount)}
+              </div>
+              ${showOrig ? `<div class="text-xs text-cocoa-light">${cur.symbol}${Number(tx.origAmount).toLocaleString()} ${tx.currency}</div>` : ''}
+            </div>
+            <button onclick="deleteTx('${tx.id}')" class="w-8 h-8 rounded-full hover:bg-blush/50 text-cocoa-light hover:text-blush-dark flex items-center justify-center text-sm transition" title="刪除">✕</button>
+          </div>`;
+      }).join('');
+    }
+
+    // ========= 可愛互動角色「小噗」 =========
+    function setMascotFace(mood) {
+      const eyes = document.getElementById('mascotEyes');
+      const mouth = document.getElementById('mascotMouth');
+      if (mood === 'love') {
+        eyes.innerHTML = `
+          <text x="41" y="64" font-size="12" text-anchor="middle" fill="#E68A9E">❤</text>
+          <text x="79" y="64" font-size="12" text-anchor="middle" fill="#E68A9E">❤</text>`;
+        mouth.innerHTML = `<path d="M53 72 Q60 79 67 72" fill="none" stroke="#5A4A42" stroke-width="2.5" stroke-linecap="round"/>`;
+      } else if (mood === 'happy') {
+        eyes.innerHTML = `
+          <path d="M36 60 Q42 53 48 60" fill="none" stroke="#5A4A42" stroke-width="3" stroke-linecap="round"/>
+          <path d="M72 60 Q78 53 84 60" fill="none" stroke="#5A4A42" stroke-width="3" stroke-linecap="round"/>`;
+        mouth.innerHTML = `<path d="M52 72 Q60 80 68 72" fill="none" stroke="#5A4A42" stroke-width="2.5" stroke-linecap="round"/>`;
+      } else if (mood === 'effort') {
+        eyes.innerHTML = `
+          <circle cx="42" cy="58" r="3.5" fill="#5A4A42"/>
+          <circle cx="78" cy="58" r="3.5" fill="#5A4A42"/>
+          <path d="M35 50 L47 53" stroke="#5A4A42" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M85 50 L73 53" stroke="#5A4A42" stroke-width="2.5" stroke-linecap="round"/>`;
+        mouth.innerHTML = `<path d="M54 74 Q60 70 66 74" fill="none" stroke="#5A4A42" stroke-width="2.5" stroke-linecap="round"/>`;
+      } else {
+        eyes.innerHTML = `
+          <circle cx="42" cy="58" r="3.8" fill="#5A4A42"/>
+          <circle cx="78" cy="58" r="3.8" fill="#5A4A42"/>
+          <circle cx="43.5" cy="56.5" r="1.2" fill="#FFF"/>
+          <circle cx="79.5" cy="56.5" r="1.2" fill="#FFF"/>`;
+        mouth.innerHTML = `<path d="M53 72 Q57 76 60 72 Q63 76 67 72" fill="none" stroke="#5A4A42" stroke-width="2.5" stroke-linecap="round"/>`;
+      }
+    }
+
+    function updateMascotMood(summary) {
+      const msg = document.getElementById('mascotMessage');
+      const topMsg = document.getElementById('mascotTopMessage');
+      const net = summary.monthIncome - summary.monthExpense;
+      if (summary.monthExpense > 0 && net < 0) {
+        setMascotFace('effort');
+        msg.textContent = '一起加油！';
+        if (topMsg) topMsg.textContent = '本月花費偏高囉，我們一起省一點！';
+      } else if (net > 0) {
+        setMascotFace('happy');
+        msg.textContent = '表現超棒～';
+        if (topMsg) topMsg.textContent = '太棒了！本月結餘是正的喔～';
+      } else {
+        setMascotFace('normal');
+        msg.textContent = '一起輕鬆存錢喔！';
+        if (topMsg) topMsg.textContent = '今天也要一起輕鬆存錢喔！';
+      }
+    }
+
+    function pokeMascot() {
+      const btn = document.getElementById('mascotBtn');
+      btn.classList.remove('animate-squish');
+      void btn.offsetWidth;
+      btn.classList.add('animate-squish');
+      const phrases = [
+        '喵～今天喝水了嗎？',
+        '存錢罐快滿出來了嗎？✨',
+        '記帳超簡單的對吧～',
+        '給你一個抱抱，繼續加油！',
+        '每一塊小錢都會變大魔法！'
+      ];
+      const pick = phrases[Math.floor(Math.random() * phrases.length)];
+      document.getElementById('mascotMessage').textContent = pick;
+      const topMsg = document.getElementById('mascotTopMessage');
+      if (topMsg) topMsg.textContent = pick;
+      spawnParticles(['✨', '💖', '🐾']);
+    }
+
+    function celebrateMascot(message) {
+      setMascotFace('love');
+      document.getElementById('mascotMessage').textContent = '太棒啦！';
+      const topMsg = document.getElementById('mascotTopMessage');
+      if (topMsg) topMsg.textContent = message;
+      const btn = document.getElementById('mascotBtn');
+      btn.classList.remove('animate-squish');
+      void btn.offsetWidth;
+      btn.classList.add('animate-squish');
+      spawnParticles(['💖', '🎉', '✨', '🌸', '💰']);
+    }
+
+    function spawnParticles(emojis) {
+      const layer = document.getElementById('particleLayer');
+      emojis.forEach((em, idx) => {
+        const el = document.createElement('span');
+        el.className = 'particle';
+        el.textContent = em;
+        el.style.left = (25 + Math.random() * 50) + '%';
+        el.style.top = (25 + Math.random() * 30) + '%';
+        el.style.animationDelay = (idx * 0.08) + 's';
+        layer.appendChild(el);
+        setTimeout(() => el.remove(), 1300);
+      });
+    }
+
+    // ========= 篩選與記帳彈窗邏輯 =========
+    function setFilter(f) {
+      state.filter = f;
+      document.querySelectorAll('.filter-chip').forEach(btn => {
+        const active = btn.dataset.filter === f;
+        btn.className = `filter-chip shrink-0 px-4 py-2 rounded-full text-sm transition ${active ? 'font-bold bg-cocoa text-white' : 'font-medium bg-white border border-milktea text-cocoa'}`;
+      });
+      renderTxList();
+    }
+
+    function initCurrencySelect() {
+      const sel = document.getElementById('txCurrency');
+      sel.innerHTML = CURRENCIES.map(c => `<option value="${c.code}">${c.code} ${c.name}</option>`).join('');
+    }
+
+    function openTxModal() {
+      document.getElementById('txDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('txAmount').value = '';
+      document.getElementById('txNote').value = '';
+      document.getElementById('txCurrency').value = 'TWD';
+      document.getElementById('customRateInput').value = '';
+      document.getElementById('customRateRow').classList.add('hidden');
+      setTxType('expense');
+      updateCurrencyPreview();
+      document.getElementById('txModal').classList.remove('hidden');
+    }
+
+    function setTxType(type) {
+      txType = type;
+      const isExp = type === 'expense';
+      document.getElementById('typeExpense').className = `py-2.5 rounded-xl text-base font-bold transition ${isExp ? 'bg-blush text-cocoa shadow-sm' : 'text-cocoa-light'}`;
+      document.getElementById('typeIncome').className = `py-2.5 rounded-xl text-base font-bold transition ${!isExp ? 'bg-mint text-cocoa shadow-sm' : 'text-cocoa-light'}`;
+
+      // 支出：現金 / 信用卡；收入：現金 / 存簿
+      txAccount = 'cash';
+      renderAccountButtons();
+      txCategory = CATEGORIES[type][0].id;
+      renderCategories();
+    }
+
+    function renderAccountButtons() {
+      const options = txType === 'expense'
+        ? [{ id: 'cash', label: '現金', icon: '👛' }, { id: 'credit', label: '信用卡', icon: '💳' }]
+        : [{ id: 'cash', label: '現金', icon: '👛' }, { id: 'passbook', label: '存簿', icon: '📘' }];
+
+      const group = document.getElementById('accountBtnGroup');
+      group.innerHTML = options.map(opt => {
+        const active = txAccount === opt.id;
+        return `
+          <button type="button" onclick="setTxAccount('${opt.id}')" class="py-3 rounded-xl border-2 text-base flex items-center justify-center gap-2 transition ${active ? 'border-cocoa bg-milktea/45 font-bold text-cocoa' : 'border-transparent bg-cream font-medium text-cocoa-light'}">
+            <span>${opt.icon}</span> ${opt.label}
+          </button>`;
+      }).join('');
+    }
+
+    function setTxAccount(acc) {
+      txAccount = acc;
+      renderAccountButtons();
+    }
+
+    function renderCategories() {
+      const grid = document.getElementById('categoryGrid');
+      grid.innerHTML = CATEGORIES[txType].map(c => {
+        const active = txCategory === c.id;
+        return `
+          <button type="button" onclick="selectCategory('${c.id}')" class="py-2.5 rounded-xl border flex flex-col items-center gap-0.5 transition ${active ? 'bg-milktea/60 border-milktea-dark' : 'bg-cream border-transparent'}">
+            <span class="text-xl">${c.icon}</span>
+            <span class="text-xs font-medium text-cocoa">${c.name}</span>
+          </button>`;
+      }).join('');
+    }
+
+    function selectCategory(id) {
+      txCategory = id;
+      renderCategories();
+    }
+
+    function getActiveRate(code) {
+      if (code === 'TWD') return 1;
+      const custom = parseFloat(document.getElementById('customRateInput').value);
+      if (!isNaN(custom) && custom > 0) return custom;
+      return fxCache.ratesToTwd[code] || 1;
+    }
+
+    function updateCurrencyPreview() {
+      const code = document.getElementById('txCurrency').value;
+      const box = document.getElementById('fxPreviewBox');
+      if (code === 'TWD') {
+        box.classList.add('hidden');
+        document.getElementById('customRateRow').classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      const amt = parseFloat(document.getElementById('txAmount').value) || 0;
+      const rate = getActiveRate(code);
+      const twd = Math.round(amt * rate);
+      document.getElementById('fxEstimatedTwd').textContent = '≈ ' + formatTwd(twd);
+      document.getElementById('fxRateUsedLabel').textContent = `(1=${rate.toFixed(4)})`;
+      document.getElementById('customRateCode').textContent = code;
+    }
+
+    function toggleCustomRate() {
+      const row = document.getElementById('customRateRow');
+      const code = document.getElementById('txCurrency').value;
+      row.classList.toggle('hidden');
+      if (!row.classList.contains('hidden') && !document.getElementById('customRateInput').value) {
+        document.getElementById('customRateInput').value = (fxCache.ratesToTwd[code] || 1).toFixed(4);
+      }
+    }
+
+    function resetCustomRate() {
+      document.getElementById('customRateInput').value = '';
+      updateCurrencyPreview();
+    }
+
+    function submitTx(e) {
+      e.preventDefault();
+      const origAmount = parseFloat(document.getElementById('txAmount').value);
+      if (isNaN(origAmount) || origAmount <= 0) return;
+
+      const currency = document.getElementById('txCurrency').value;
+      const rateUsed = getActiveRate(currency);
+      const twdAmount = Math.round(origAmount * rateUsed);
+
+      state.transactions.push({
+        id: uid(),
+        type: txType,
+        account: txAccount,
+        category: txCategory,
+        currency,
+        origAmount,
+        rateUsed,
+        twdAmount,
+        date: document.getElementById('txDate').value,
+        note: document.getElementById('txNote').value.trim(),
+        createdAt: new Date().toISOString()
+      });
+
+      saveData();
+      closeModal('txModal');
+      renderAll();
+      showToast('已記下這筆囉 ✨');
+    }
+
+    function deleteTx(id) {
+      openConfirm('確定要刪除這筆紀錄嗎？', () => {
+        state.transactions = state.transactions.filter(t => t.id !== id);
+        saveData();
+        renderAll();
+        showToast('已刪除紀錄');
+      });
+    }
+
+    // ========= 存錢目標管理 =========
+    function renderGoalIcons() {
+      const grid = document.getElementById('goalIconGrid');
+      grid.innerHTML = GOAL_ICONS.map(ic => `
+        <button type="button" onclick="selectGoalIcon('${ic}')" class="w-10 h-10 rounded-xl border text-xl flex items-center justify-center ${selectedGoalIcon === ic ? 'bg-blush border-blush-dark' : 'bg-cream border-transparent'}">${ic}</button>
+      `).join('');
+    }
+
+    function selectGoalIcon(ic) {
+      selectedGoalIcon = ic;
+      renderGoalIcons();
+    }
+
+    function openGoalModal() {
+      editingGoalId = null;
+      selectedGoalIcon = '✈️';
+      renderGoalIcons();
+      document.getElementById('goalModalTitle').textContent = '新增存錢目標';
+      document.getElementById('goalSubmitBtn').textContent = '建立目標';
+      document.getElementById('goalName').value = '';
+      document.getElementById('goalTarget').value = '';
+      document.getElementById('goalModal').classList.remove('hidden');
+    }
+
+    function openEditGoalModal(goalId) {
+      const g = state.goals.find(item => item.id === goalId);
+      if (!g) return;
+      editingGoalId = goalId;
+      selectedGoalIcon = g.icon || '🎯';
+      renderGoalIcons();
+      document.getElementById('goalModalTitle').textContent = '編輯存錢目標';
+      document.getElementById('goalSubmitBtn').textContent = '儲存變更';
+      document.getElementById('goalName').value = g.name;
+      document.getElementById('goalTarget').value = g.target;
+      document.getElementById('goalModal').classList.remove('hidden');
+    }
+
+    function submitGoal(e) {
+      e.preventDefault();
+      const name = document.getElementById('goalName').value.trim();
+      const target = parseInt(document.getElementById('goalTarget').value, 10);
+      if (!name || !target) return;
+
+      if (editingGoalId) {
+        const g = state.goals.find(item => item.id === editingGoalId);
+        if (g) {
+          g.name = name;
+          g.target = target;
+          g.icon = selectedGoalIcon;
+        }
+        showToast('目標已更新 ✨');
+      } else {
+        state.goals.push({ id: uid(), name, target, saved: 0, icon: selectedGoalIcon });
+        showToast('新目標建立成功！');
+      }
+
+      saveData();
+      closeModal('goalModal');
+      renderAll();
+    }
+
+    function deleteGoal(id) {
+      openConfirm('確定要刪除這個存錢目標嗎？', () => {
+        state.goals = state.goals.filter(g => g.id !== id);
+        saveData();
+        renderAll();
+      });
+    }
+
+    function openDepositModal(goalId) {
+      const g = state.goals.find(item => item.id === goalId);
+      if (!g) return;
+      activeDepositGoalId = goalId;
+      document.getElementById('depositGoalName').textContent = g.name;
+      document.getElementById('depositAmount').value = '';
+      document.getElementById('depositSource').value = 'none';
+      document.getElementById('depositModal').classList.remove('hidden');
+    }
+
+    function submitDeposit(e) {
+      e.preventDefault();
+      const amt = parseInt(document.getElementById('depositAmount').value, 10);
+      const source = document.getElementById('depositSource').value;
+      const g = state.goals.find(item => item.id === activeDepositGoalId);
+      if (!g || !amt || amt <= 0) return;
+
+      g.saved = (g.saved || 0) + amt;
+
+      if (source === 'cash' || source === 'passbook') {
+        state.transactions.push({
+          id: uid(),
+          type: 'expense',
+          account: source,
+          category: 'saving',
+          currency: 'TWD',
+          origAmount: amt,
+          rateUsed: 1,
+          twdAmount: amt,
+          date: new Date().toISOString().slice(0, 10),
+          note: `存錢：${g.name}`,
+          createdAt: new Date().toISOString()
+        });
+      }
+
+      saveData();
+      closeModal('depositModal');
+      renderAll();
+
+      if (g.saved >= g.target) {
+        celebrateMascot(`太神啦！「${g.name}」達成目標🎉`);
+      } else {
+        celebrateMascot(`又往「${g.name}」邁進一步啦💖`);
+      }
+    }
+
+    // ========= 備份 / 匯出 / 匯入 =========
+    function openSettingsModal() {
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify({ transactions: state.transactions, goals: state.goals }, null, 2)], { type: 'application/json' });
+      downloadBlob(blob, `小噗存錢日記_備份_${new Date().toISOString().slice(0, 10)}.json`);
+      showToast('已匯出 JSON 備份');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (Array.isArray(data.transactions) && Array.isArray(data.goals)) {
+            state.transactions = data.transactions;
+            state.goals = data.goals;
+            saveData();
+            renderAll();
+            closeModal('settingsModal');
+            showToast('資料已還原 ✨');
+          } else {
+            showToast('檔案格式不正確');
+          }
+        } catch (e) {
+          showToast('讀取備份失敗');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function exportCSV() {
+      const header = '日期,類型,帳戶,分類,原始幣別,原始金額,匯率,台幣金額,備註\n';
+      const rows = state.transactions.map(t => {
+        const cat = findCategory(t.type, t.category).name;
+        const typeStr = t.type === 'income' ? '收入' : '支出';
+        const accStr = (ACCOUNT_META[t.account] || ACCOUNT_META.cash).label;
+        const safeNote = `"${String(t.note || '').replace(/"/g, '""')}"`;
+        return `${t.date},${typeStr},${accStr},${cat},${t.currency},${t.origAmount},${t.rateUsed},${t.twdAmount},${safeNote}`;
+      }).join('\n');
+      const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
+      downloadBlob(blob, `小噗存錢日記_明細_${new Date().toISOString().slice(0, 10)}.csv`);
+      showToast('已匯出 CSV 明細');
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function confirmClearData() {
+      closeModal('settingsModal');
+      openConfirm('確定要清除所有記帳與目標資料嗎？（無法復原）', () => {
+        state.transactions = [];
+        state.goals = [];
+        saveData();
+        renderAll();
+        showToast('已清除全部資料');
+      });
+    }
+
+    // ========= 說明氣泡 / 共用工具 =========
+    function showInfoModal(kind) {
+      const title = document.getElementById('infoTitle');
+      const body = document.getElementById('infoBody');
+      if (kind === 'rate') {
+        const timeStr = fxCache.updatedAt ? new Date(fxCache.updatedAt).toLocaleString('zh-TW') : '尚未連線更新';
+        title.textContent = '匯率連動與離線快取';
+        body.textContent = `開啟時會自動抓取最新匯率並快取於本機。離線或無法連線時將沿用上次快取（若無快取則使用預設參考匯率）。\n\n上次更新：${timeStr}`;
+      } else if (kind === 'jar') {
+        title.textContent = '玻璃存錢罐計算方式';
+        body.textContent = '公式：\n(目前總存款 × 0.5) ÷ 存錢目標總金額\n\n• 總存款 = 現金餘額 + 存簿餘額\n• 當 1/2 存款 ≥ 目標總額時，金幣會裝滿滿並閃閃發亮！\n• 未達標時，會依比例堆疊金幣數量。';
+      } else {
+        title.textContent = '離線本地儲存';
+        body.textContent = '所有記帳、目標與匯率快取皆安全儲存在你裝置的瀏覽器 (localStorage) 中，離線也能使用。建議定期點擊右上角設定「匯出備份」喔！';
+      }
+      document.getElementById('infoModal').classList.remove('hidden');
+    }
+
+    function openConfirm(text, onOk) {
+      document.getElementById('confirmText').textContent = text;
+      const okBtn = document.getElementById('confirmOkBtn');
+      okBtn.onclick = () => {
+        closeModal('confirmModal');
+        onOk();
+      };
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    function findCategory(type, id) {
+      return (CATEGORIES[type] || []).find(c => c.id === id) || { name: '其他', icon: '✨' };
+    }
+
+    function formatTwd(num) {
+      return 'NT$ ' + Math.round(num || 0).toLocaleString('zh-TW');
+    }
+
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+  </script>
+</body>
+</html>
